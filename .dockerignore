@@ -1,0 +1,5 @@
+# Lista de permitidos: solo la aplicación y el modelo descargado de S3.
+*
+!app/
+!artefactos/modelo.onnx
+**/__pycache__
