@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Artefactos que viven en S3, nunca en el repositorio
+*.onnx
+*.csv
+predicciones_*.txt
