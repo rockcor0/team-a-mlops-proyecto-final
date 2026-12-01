@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::192951341487:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": [
+            "repo:rockcor0/team-a-mlops-proyecto-final:ref:refs/heads/dev",
+            "repo:rockcor0/team-a-mlops-proyecto-final:ref:refs/heads/prod",
+            "repo:rockcor0/team-a-mlops-proyecto-final:pull_request"
+          ]
+        }
+      }
+    }
+  ]
+}
