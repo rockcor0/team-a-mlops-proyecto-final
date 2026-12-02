@@ -47,7 +47,7 @@ aws iam put-role-policy --role-name github-actions-mlops \
   --policy-document file://infra/iam/permisos-github.json
 ```
 
-- [`confianza-github.json`](../infra/iam/confianza-github.json): solo este repositorio puede asumir el rol, y solo desde un push a `dev` o `prod` o desde un *pull request*. Un *fork* u otra rama no puede.
+- [`confianza-github.json`](../infra/iam/confianza-github.json): solo este repositorio puede asumir el rol, y solo desde un push a `dev` o `prod` o desde un *pull request*. Un *fork* u otra rama no puede. GitHub identifica al repositorio con los ID numéricos del dueño y del repositorio (`repo:rockcor0@13651996/team-a-mlops-proyecto-final@1478490649:...`), así que un repositorio nuevo con el mismo nombre tampoco obtendría acceso.
 - [`permisos-github.json`](../infra/iam/permisos-github.json): el pipeline solo puede leer `modelos/` y `datos-prueba/`. No puede escribir ni borrar, ni tocar `predicciones/`.
 
 ## 3. Presupuesto
