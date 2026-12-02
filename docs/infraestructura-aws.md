@@ -53,6 +53,13 @@ aws iam put-role-policy --role-name github-actions-mlops \
 
 - [`confianza-github.json`](../infra/iam/confianza-github.json): solo este repositorio puede asumir el rol, y solo desde un push a `dev` o `prod` o desde un *pull request*. Un *fork* u otra rama no puede. GitHub identifica al repositorio con los ID numéricos del dueño y del repositorio (`repo:rockcor0@13651996/team-a-mlops-proyecto-final@1478490649:...`), así que un repositorio nuevo con el mismo nombre tampoco obtendría acceso.
 - [`permisos-github.json`](../infra/iam/permisos-github.json): el pipeline solo puede leer `modelos/` y `datos-prueba/`. No puede escribir ni borrar, ni tocar `predicciones/`.
+- [`permisos-github-despliegue.json`](../infra/iam/permisos-github-despliegue.json): subir imágenes solo al repositorio `servicio-clinico`, registrar definiciones de tarea, actualizar solo `servicio-dev` y `servicio-prod`, y asignar los dos roles de ECS solo a tareas de ECS. No puede borrar servicios ni crear recursos. Un único rol despliega ambos ambientes: el workflow elige el servicio según la rama, y a `prod` solo se llega por *pull request* con la etapa `test` aprobada.
+
+```bash
+aws iam put-role-policy --role-name github-actions-mlops \
+  --policy-name despliegue-ecs \
+  --policy-document file://infra/iam/permisos-github-despliegue.json
+```
 
 ## 3. Despliegue en ECS sobre una EC2
 

@@ -1,7 +1,8 @@
 # Pipeline CI/CD del modelo clínico.
-#   push a dev o prod  → test → build-promote
+#   push a dev o prod  → test → build-promote (despliega en el ambiente de la rama)
 #   pull request       → test (valida antes de mezclar)
 # El modelo y los datos de prueba se descargan de S3 según modelo.env.
+# Endpoints: dev → http://3.150.55.99:8080, prod → http://3.150.55.99
 name: CI/CD
 
 on:
@@ -22,6 +23,7 @@ permissions:
 env:
   AWS_REGION: us-east-2
   AWS_ROLE_ARN: arn:aws:iam::192951341487:role/github-actions-mlops
+  IP_PUBLICA: 3.150.55.99
 
 jobs:
   test:
@@ -62,10 +64,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Cargar referencia al modelo (modelo.env)
+      - name: Cargar referencia al modelo (modelo.env) y ambiente
         run: |
           grep -E '^[A-Z0-9_]+=' modelo.env >> "$GITHUB_ENV"
           echo "AMBIENTE=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_NAME" = "prod" ]; then
+            echo "URL=http://${IP_PUBLICA}" >> "$GITHUB_ENV"
+          else
+            echo "URL=http://${IP_PUBLICA}:8080" >> "$GITHUB_ENV"
+          fi
 
       - name: Credenciales de AWS por OIDC
         uses: aws-actions/configure-aws-credentials@v6
@@ -96,3 +103,57 @@ jobs:
       - name: Logs del contenedor
         if: always()
         run: docker logs servicio || true
+
+      - name: Iniciar sesión en ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Subir imagen a ECR
+        run: |
+          # Las etiquetas de ECR son inmutables: el número de intento permite
+          # volver a ejecutar el mismo run sin chocar con la etiqueta anterior.
+          IMAGEN="${{ steps.ecr.outputs.registry }}/servicio-clinico:${AMBIENTE}-${GITHUB_SHA::7}-${GITHUB_RUN_ATTEMPT}"
+          docker tag "servicio-clinico:${AMBIENTE}-${GITHUB_SHA::7}" "$IMAGEN"
+          docker push "$IMAGEN"
+          echo "IMAGEN=$IMAGEN" >> "$GITHUB_ENV"
+
+      - name: Definición de tarea con la imagen nueva
+        id: tarea
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: infra/ecs/tarea-${{ env.AMBIENTE }}.json
+          container-name: servicio-clinico
+          image: ${{ env.IMAGEN }}
+
+      - name: Desplegar en ECS (servicio-${{ env.AMBIENTE }})
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.tarea.outputs.task-definition }}
+          cluster: cluster-mlops
+          service: servicio-${{ env.AMBIENTE }}
+          desired-count: 1
+          wait-for-service-stability: true
+          wait-for-minutes: 10
+
+      - name: Verificar el modelo en el endpoint público
+        run: |
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 3 "$URL/health" | tee salud.json
+          echo
+          python3 -c "
+          import json, sys
+          salud = json.load(open('salud.json'))
+          esperado = sys.argv[1]
+          assert salud['modelo'] == esperado, f'Desplegado {salud[\"modelo\"]}, esperado {esperado}'
+          print(f'Endpoint {sys.argv[2]} sirve {esperado}')
+          " "${MODELO_URI##*/}" "$URL"
+
+      - name: Resumen del despliegue
+        run: |
+          {
+            echo "## Despliegue en ${AMBIENTE}"
+            echo "| Campo | Valor |"
+            echo "| :--- | :--- |"
+            echo "| Endpoint | ${URL} |"
+            echo "| Modelo | \`${MODELO_URI}\` |"
+            echo "| Imagen | \`${IMAGEN}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,51 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "IniciarSesionEnEcr",
+      "Effect": "Allow",
+      "Action": "ecr:GetAuthorizationToken",
+      "Resource": "*"
+    },
+    {
+      "Sid": "SubirImagen",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:InitiateLayerUpload",
+        "ecr:UploadLayerPart",
+        "ecr:CompleteLayerUpload",
+        "ecr:PutImage",
+        "ecr:BatchGetImage"
+      ],
+      "Resource": "arn:aws:ecr:us-east-2:192951341487:repository/servicio-clinico"
+    },
+    {
+      "Sid": "RegistrarDefinicionDeTarea",
+      "Effect": "Allow",
+      "Action": ["ecs:RegisterTaskDefinition", "ecs:DescribeTaskDefinition"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ActualizarServicios",
+      "Effect": "Allow",
+      "Action": ["ecs:UpdateService", "ecs:DescribeServices"],
+      "Resource": [
+        "arn:aws:ecs:us-east-2:192951341487:service/cluster-mlops/servicio-dev",
+        "arn:aws:ecs:us-east-2:192951341487:service/cluster-mlops/servicio-prod"
+      ]
+    },
+    {
+      "Sid": "AsignarRolesALaTarea",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::192951341487:role/ecs-ejecucion-mlops",
+        "arn:aws:iam::192951341487:role/ecs-tarea-mlops"
+      ],
+      "Condition": {
+        "StringEquals": { "iam:PassedToService": "ecs-tasks.amazonaws.com" }
+      }
+    }
+  ]
+}
