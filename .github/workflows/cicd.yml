@@ -86,7 +86,9 @@ jobs:
         run: |
           docker run -d --name servicio -p 5000:5000 -e AMBIENTE=ci \
             "servicio-clinico:${AMBIENTE}-${GITHUB_SHA::7}"
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:5000/health
+          # Mientras Gunicorn arranca, Docker acepta la conexión y la reinicia;
+          # --retry-all-errors reintenta también ese caso.
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://localhost:5000/health
           echo
           curl -fsS "http://localhost:5000/predecir?temperatura=39.1&duracion_dias=4&severidad_dolor=8&biomarcador_anormal=1" \
             | tee /dev/stderr | grep -q '"estado"'
