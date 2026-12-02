@@ -1,0 +1,59 @@
+{
+  "family": "servicio-clinico-dev",
+  "networkMode": "bridge",
+  "requiresCompatibilities": [
+    "EC2"
+  ],
+  "executionRoleArn": "arn:aws:iam::192951341487:role/ecs-ejecucion-mlops",
+  "taskRoleArn": "arn:aws:iam::192951341487:role/ecs-tarea-mlops",
+  "containerDefinitions": [
+    {
+      "name": "servicio-clinico",
+      "image": "192951341487.dkr.ecr.us-east-2.amazonaws.com/servicio-clinico:pendiente",
+      "essential": true,
+      "memoryReservation": 256,
+      "memory": 512,
+      "portMappings": [
+        {
+          "containerPort": 5000,
+          "hostPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "AMBIENTE",
+          "value": "dev"
+        },
+        {
+          "name": "BUCKET",
+          "value": "team-a-mlops-proyecto-final"
+        },
+        {
+          "name": "AWS_REGION",
+          "value": "us-east-2"
+        }
+      ],
+      "healthCheck": {
+        "command": [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 15
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/servicio-clinico",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "dev"
+        }
+      }
+    }
+  ]
+}
