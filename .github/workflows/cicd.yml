@@ -55,7 +55,7 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Pruebas del modelo y de la API
-        run: pytest -v
+        run: pytest -v -s   # -s muestra en el log la F1 macro obtenida
 
   build-promote:
     needs: test
